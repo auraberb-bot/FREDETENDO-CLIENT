@@ -21,6 +21,8 @@ jobs:
       - name: Extrair projeto
         run: |
           unzip -o FRED_CLIENT_VAPE_PURPLE_1_8_9.zip -d projeto
+          JAVA_FILE=$(find projeto -name FredetendoClient.java -print -quit)
+sed -i 's#import net.minecraftforge.client.ClientRegistry;#import net.minecraftforge.fml.client.registry.ClientRegistry;#' "$JAVA_FILE"
           BUILD_FILE=$(find projeto -name build.gradle -print -quit)
           if [ -z "$BUILD_FILE" ]; then
             echo "build.gradle não encontrado"
