@@ -18,18 +18,27 @@ jobs:
           distribution: zulu
           java-version: '8'
 
-      - name: Extrair projeto
+      - name: Extrair projeto e corrigir import
+        shell: bash
         run: |
           unzip -o FRED_CLIENT_VAPE_PURPLE_1_8_9.zip -d projeto
-          JAVA_FILE=$(find projeto -name FredetendoClient.java -print -quit)
-sed -i 's#import net.minecraftforge.client.ClientRegistry;#import net.minecraftforge.fml.client.registry.ClientRegistry;#' "$JAVA_FILE"
-          BUILD_FILE=$(find projeto -name build.gradle -print -quit)
+
+          JAVA_FILE="$(find projeto -name FredetendoClient.java -print -quit)"
+          if [ -z "$JAVA_FILE" ]; then
+            echo "Arquivo Java não encontrado"
+            exit 1
+          fi
+
+          sed -i 's|net.minecraftforge.client.ClientRegistry|net.minecraftforge.fml.client.registry.ClientRegistry|' "$JAVA_FILE"
+
+          BUILD_FILE="$(find projeto -name build.gradle -print -quit)"
           if [ -z "$BUILD_FILE" ]; then
             echo "build.gradle não encontrado"
             exit 1
           fi
-          cd "$(dirname "$BUILD_FILE")"
-          echo "PROJECT_DIR=$PWD" >> "$GITHUB_ENV"
+
+          PROJECT_DIR="$(dirname "$BUILD_FILE")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Instalar Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -37,11 +46,10 @@ sed -i 's#import net.minecraftforge.client.ClientRegistry;#import net.minecraftf
           gradle-version: '2.14.1'
 
       - name: Compilar
-        run: cd "$PROJECT_DIR" && gradle --no-daemon build
+        run: gradle --no-daemon -p "$PROJECT_DIR" build
 
       - name: Enviar arquivo JAR
         uses: actions/upload-artifact@v4
         with:
           name: fredetendo-client-forge-1.8.9
           path: projeto/**/build/libs/*.jar
-          
